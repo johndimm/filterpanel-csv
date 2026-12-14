@@ -366,6 +366,9 @@ function MainPage() {
 			<div className={styles.article_text}>
 
 				<h2>Examples</h2>
+				<div style={{marginBottom: '1rem'}}>
+					<a href='/examples'>More examples</a> | <a href='https://test-datasets.johndimm.org/'>Test Datasets Catalog</a>
+				</div>
 				<Movies />
 				<OlympicMedals />
 				<Shapes />
