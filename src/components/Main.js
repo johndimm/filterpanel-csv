@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react'
-// import FilterPanel from './filterpanel'
 import FilterPanel from 'filterpanel'
 import styles from './Main.module.css'
 import Head from 'next/head'
-import * as csv from 'csv-string'
+import { readDataset, parseCSV } from 'dataset-reader'
 import { scanCSVData, pickFields, allKeys } from './Analyze'
 import { Cards, OneItem} from './Cards'
 import Rows from './Rows'
@@ -24,21 +23,7 @@ const Main = ({ url, csvBuffer, imageBaseUrl }) => {
 	const [fieldStats, setFieldStats] = useState({})
 	const [cardFields, setCardFields] = useState({})
 
-	const acceptCSVContent = async (content) => {
-		const itemArray = await csv.parse(content)
-
-		// Convert array of arrays to array of json
-		const header = itemArray[0]
-		const jsonArray = itemArray
-			.filter((_, idx) => idx > 0)
-			.map((record, idx) => {
-				let jsonLine = {}
-				record.forEach((val, idx) => {
-					jsonLine[header[idx]] = val
-				})
-				return jsonLine
-			})
-
+	const acceptRows = (jsonArray) => {
 		const fieldStats = scanCSVData(jsonArray, imageBaseUrl)
 		const fields = pickFields(jsonArray, fieldStats)
 
@@ -71,7 +56,8 @@ const Main = ({ url, csvBuffer, imageBaseUrl }) => {
 			fetchData(url)
 		}
 		if (csvBuffer && csvBuffer.length > 0) {
-			acceptCSVContent(csvBuffer)
+			const { rows } = parseCSV(csvBuffer)
+			acceptRows(rows)
 		}
 	}, [url])
 
@@ -81,9 +67,8 @@ const Main = ({ url, csvBuffer, imageBaseUrl }) => {
 
 	const fetchData = async (url) => {
 		if (url) {
-			const res = await fetch(url)
-			const restext = await res.text()
-			acceptCSVContent(restext)
+			const { rows } = await readDataset(url)
+			acceptRows(rows)
 		}
 	}
 
