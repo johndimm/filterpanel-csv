@@ -1,52 +1,49 @@
 import styles from './Rows.module.css'
+import { label } from './Analyze'
 
-const MAX_COLUMNS = 50
+const MAX_COLUMNS = 14
 
-const Row = ({ val2, idx2, counts }) => {
-	const columns = Object.keys(val2)
-		.sort((a, b) => counts[b] - counts[a])
-		.filter((val, idx) => idx < 12)
-		.map((fieldName, idx3) => {
-			const v = val2[fieldName]
-			let rowValue = v
-			if (v.match(/^https?:\/\//)) {
-				if (v.indexOf('image') != -1) {
-					rowValue = <img src={v} />
-				} else {
-					rowValue = <a href={v}>link</a>
-				}
-			}
-			return (
-				<td key={idx3}>
-					{rowValue}
-				</td>
-			)
-		})
-
-	return <tr key={idx2}>{columns}</tr>
+// Table view for datasets without images. Shows the title first, then the
+// highest-ranked dimensions and the measures; click a row for all fields.
+const pickColumns = (analysis) => {
+	const cols = analysis.columnMap
+	const out = []
+	if (analysis.card.title) out.push(analysis.card.title)
+	for (const d of analysis.dimensions) if (!cols[d].derived && !out.includes(d)) out.push(d)
+	for (const m of analysis.measures) if (!out.includes(m)) out.push(m)
+	for (const d of analysis.dimensions) if (!out.includes(d)) out.push(d)
+	return out.slice(0, MAX_COLUMNS)
 }
 
-const Rows = ({ filteredData, counts, start, end }) => {
-	const body = filteredData
-		.filter((_, idx) => idx < end) // idx > 0 && idx >= start && idx <= end)
-		.map((val2, idx2) => {
-			return <Row key={idx2} val2={val2} idx2={idx2} counts={counts} />
-		})
+const cell = (v, col) => {
+	if (v == null) return ''
+	if (col && col.kind === 'link') return <a href={v}>link</a>
+	if (typeof v === 'number') return v.toLocaleString()
+	return String(v)
+}
 
-	const header =
-		filteredData.length === 0
-			? []
-			: Object.keys(filteredData[0])
-					.sort((a, b) => counts[b] - counts[a])
-					.filter((val, idx) => idx < MAX_COLUMNS)
-					.map((fieldName, idx) => <th key={idx}>{fieldName}</th>)
-
+const Rows = ({ filteredData, end, setOneItem, analysis }) => {
+	const columns = pickColumns(analysis)
 	return (
 		<table className={styles.rows}>
 			<thead>
-				<tr>{header}</tr>
+				<tr>
+					{columns.map((c) => (
+						<th key={c}>{label(c)}</th>
+					))}
+				</tr>
 			</thead>
-			<tbody>{body}</tbody>
+			<tbody>
+				{filteredData.slice(0, end).map((row, i) => (
+					<tr key={i} onClick={() => setOneItem(row)}>
+						{columns.map((c) => (
+							<td key={c} className={typeof row[c] === 'number' ? styles.num : undefined}>
+								{cell(row[c], analysis.columnMap[c])}
+							</td>
+						))}
+					</tr>
+				))}
+			</tbody>
 		</table>
 	)
 }
