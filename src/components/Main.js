@@ -1,14 +1,13 @@
 import React, { useEffect, useState } from 'react'
-import FilterPanel from 'filterpanel'
+import FilterPanel from '../filterpanel'
 import styles from './Main.module.css'
 import Head from 'next/head'
-import { readDataset, parseCSV } from 'dataset-reader'
-import { scanCSVData, pickFields, allKeys } from './Analyze'
-import { Cards, OneItem} from './Cards'
+import { readDataset, parseCSV, analyzeDataset, setWasmUrl } from 'dataset-reader'
+import { buildFields } from './Analyze'
+import { Cards, OneItem } from './Cards'
 import Rows from './Rows'
 
 const ITEMS_PER_PAGE = 30
-
 
 const Main = ({ url, csvBuffer, imageBaseUrl }) => {
 	const [data, setData] = useState([])
@@ -18,24 +17,22 @@ const Main = ({ url, csvBuffer, imageBaseUrl }) => {
 	const [query, setQuery] = useState('')
 	const [spinnerDisplay, setSpinnerDisplay] = useState('block')
 	const [filterFields, setFilterFields] = useState([])
-	const [counts, setCounts] = useState([])
 	const [searchFields, setSearchFields] = useState([])
-	const [fieldStats, setFieldStats] = useState({})
+	const [analysis, setAnalysis] = useState(null)
 	const [cardFields, setCardFields] = useState({})
+	const [error, setError] = useState(null)
 
-	const acceptRows = (jsonArray) => {
-		const fieldStats = scanCSVData(jsonArray, imageBaseUrl)
-		const fields = pickFields(jsonArray, fieldStats)
+	const acceptRows = (rows) => {
+		const a = analyzeDataset(rows, { imageBaseUrl })
+		const fields = buildFields(a)
 
+		setAnalysis(a)
 		setCardFields(fields.cardFields)
-		setFieldStats(fieldStats)
 		setFilterFields(fields.ff)
 		setSearchFields(fields.sf)
 
-		setData(jsonArray)
-		setFilteredData(jsonArray)
-
-		setCounts(counts)
+		setData(a.rows)
+		setFilteredData(a.rows)
 
 		setSpinnerDisplay('none')
 	}
@@ -61,51 +58,41 @@ const Main = ({ url, csvBuffer, imageBaseUrl }) => {
 		}
 	}, [url])
 
-	const nextPage = (e) => {
+	const nextPage = () => {
 		setPage(page + 1)
 	}
 
 	const fetchData = async (url) => {
-		if (url) {
+		try {
+			// Use the wasm that matches the installed sql.js (copied to public/ on install).
+			setWasmUrl(new URL('/sql-wasm.wasm', window.location.href).href)
 			const { rows } = await readDataset(url)
 			acceptRows(rows)
+		} catch (err) {
+			setError(err.message || String(err))
+			setSpinnerDisplay('none')
 		}
 	}
 
+	if (error) return <div className={styles.error}>Could not load {url}: {error}</div>
+
 	const selectedItem = oneItem ? (
-		<OneItem
-			item={oneItem}
-			setOneItem={setOneItem}
-			setQuery={setQuery}
-			fieldStats={fieldStats}
-		/>
+		<OneItem item={oneItem} setOneItem={setOneItem} setQuery={setQuery} analysis={analysis} />
 	) : null
 
 	const start = page * ITEMS_PER_PAGE
 	const end = start + ITEMS_PER_PAGE
 
-	const items = cardFields['poster'] ? (
+	const items = cardFields.image ? (
 		<Cards
 			filteredData={filteredData}
-			counts={counts}
 			start={start}
 			end={end}
 			setOneItem={setOneItem}
 			cardFields={cardFields}
-			fieldStats={fieldStats}
-			setQuery={setQuery}
 		/>
 	) : (
-		<Rows
-			filteredData={filteredData}
-			counts={counts}
-			start={start}
-			end={end}
-			setOneItem={setOneItem}
-			cardFields={cardFields}
-			fieldStats={fieldStats}
-			setQuery={setQuery}
-		/>
+		<Rows filteredData={filteredData} start={start} end={end} setOneItem={setOneItem} analysis={analysis} />
 	)
 
 	if (data.length === 0)
@@ -134,7 +121,10 @@ const Main = ({ url, csvBuffer, imageBaseUrl }) => {
 						searchFields={searchFields}
 					/>
 				</div>
-				<div>
+				<div className={styles.results}>
+					<div className={styles.resultCount}>
+						{filteredData.length.toLocaleString()} of {data.length.toLocaleString()}
+					</div>
 					{items}
 					{selectedItem}
 				</div>

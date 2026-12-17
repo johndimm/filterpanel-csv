@@ -8,3 +8,14 @@
 	border: 1px solid black;
 	padding: 5px;
 }
+.rows tbody tr {
+	cursor: pointer;
+}
+
+.rows tbody tr:hover {
+	background: #eef3fc;
+}
+
+.num {
+	text-align: right;
+}

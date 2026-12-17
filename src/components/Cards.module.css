@@ -87,3 +87,28 @@
 	right: 0;
 	background-color: rgba(0, 0, 0, 0.5);
 }
+.card_title {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	padding: 4px 6px;
+	background: rgba(255, 255, 255, 0.9);
+	font-size: 9pt;
+	line-height: 1.25;
+	max-height: 3.9em;
+	overflow: hidden;
+	text-align: center;
+}
+
+.close {
+	position: absolute;
+	top: 6px;
+	right: 12px;
+	font-size: 20pt;
+	cursor: pointer;
+}
+
+.one_item {
+	overflow: auto;
+}

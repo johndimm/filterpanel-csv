@@ -1,201 +1,76 @@
-const scanCSVData = (jsonArray, imageBaseUrl) => {
-	const fields = Object.keys(jsonArray[0])
-	let fieldStats = {}
-	let posterField = ''
+// Turns the shared column analysis (dataset-reader's analyzeDataset) into
+// FilterPanel configuration: checkbox facets for dimensions, range sliders
+// for measures, search fields, and card fields.
 
-	fields.forEach((fieldName) => {
-		fieldStats[fieldName] = {}
-		let distinct = {}
+export const label = (name) => name.replace(/_/g, ' ')
 
-		let longest = ''
-		let shortest = ' '.repeat(100)
-		let spaces = 0
-		let commas = 0
-		let isUrl = false
-		let isImage = false
-		let hasWordChar = false
-		let isObject = false
-		jsonArray.forEach((jsonRow) => {
-			const type = typeof jsonRow[fieldName]
-			// console.log('type', fieldName, type)
-			if (type === 'object') return
+export const buildFields = (analysis) => {
+	const cols = analysis.columnMap
+	const ff = []
 
-			const cell = jsonRow[fieldName]
-
-			commas += cell.split(',').length - 1
-			spaces += cell.split(' ').length - 1
-
-			let vals = [cell]
-			if (spaces - commas < 10) vals = cell.split(', ')
-
-			vals.forEach((v, idx) => {
-				const val = v.replace(/^["']+/g, '').replace(/["']+$/, '')
-				if (val in distinct) distinct[val] += 1
-				else distinct[val] = 1
-
-				if (val.length > longest.length) longest = val
-				if (val.length > 0 && val.length < shortest.length) shortest = val
-
-				const s = val.split(' ').length - 1
-
-				if (!isUrl && s === 0) {
-					if (val.indexOf('http') != -1) isUrl = true
-				}
-
-				if (!isImage && s === 0) {
-					const re = /\.(jpg|jpeg|JPG|JPEG|png|PNG)["']?$/
-					isImage = val.match(re) != null
-				}
-
-				if (!hasWordChar && val !== 'N/A') hasWordChar = val.match(/[a-zA-Z]/) != null
-
-				if (!isObject) isObject = typeof val === 'object'
-			})
-		})
-
-		if (posterField === '' && isImage) posterField = fieldName
-
-		fieldStats[fieldName] = {
-			longest: longest,
-			shortest: shortest,
-			count: Object.keys(distinct).length,
-			// distinct: distinct,
-			avgSpaces: spaces / jsonArray.length,
-			isUrl: isUrl,
-			isImage: isImage,
-			avgCommas: commas / jsonArray.length,
-			hasWordChar: hasWordChar,
-			isObject: isObject
+	for (const name of analysis.dimensions) {
+		const c = cols[name]
+		let order = 'frequency'
+		if (c.kind === 'year' || c.derived === 'month') order = 'alpha' // most recent first
+		else if (c.ordinal) order = 'numeric'
+		ff.push({ title: label(name), field: name, isList: c.kind === 'list', order })
+		if (c.kind === 'list') {
+			ff.push({ title: `${label(name)} etc`, field: name, isList: true, etcOf: name, order: 'frequency' })
 		}
-	})
-
-	const titleField = Object.keys(fieldStats)
-		.filter(
-			(fieldName) =>
-				fieldStats[fieldName].hasWordChar &&
-				fieldStats[fieldName].avgSpaces > 0 &&
-				fieldStats[fieldName].longest.length < 100
-		)
-		.sort(
-			(a, b) =>
-				1000 * (fieldStats[b].count - fieldStats[a].count) +
-				(fieldStats[a].longest.length - fieldStats[b].longest.length)
-		)
-		.find((a) => a)
-
-	const plotField = Object.keys(fieldStats)
-		.filter((fieldName) => fieldStats[fieldName].hasWordChar && fieldStats[fieldName].avgSpaces > 0)
-		.sort(
-			(a, b) =>
-				1000 * (fieldStats[b].count - fieldStats[a].count) +
-				(fieldStats[b].longest.length - fieldStats[a].longest.length)
-		)
-		.find((a) => a)
-
-	// console.log('plotField:', plotField)
-
-	// Pick these using stats, hardcoded to items.
-	fieldStats['cardFields'] = {
-		poster: posterField,
-		title: titleField,
-		plot: plotField,
-		imageBaseUrl: imageBaseUrl || ''
 	}
 
-	// console.log('scan', fieldStats)
-	return fieldStats
+	for (const name of analysis.measures) {
+		const c = cols[name]
+		if (c.role !== 'measure') continue // ordinal dimensions that double as measures stay checkboxes
+		ff.push({ title: label(name), field: name, type: 'range', unit: c.unit })
+	}
+
+	const sf = analysis.columns
+		.filter((c) => c.role !== 'hidden' && (c.kind === 'text' || c.kind === 'category' || c.kind === 'list'))
+		.map((c) => c.name)
+
+	return { ff, sf, cardFields: analysis.card }
 }
 
-const pickFields = (jsonArray, fieldStats) => {
-	// Choose the filter fields in order.
-	let ff = []
-	let sf = []
+export const resolveImage = (src, imageBaseUrl) => {
+	if (!src) return src
+	if (/^https?:\/\//.test(src)) return src
+	if (imageBaseUrl) return imageBaseUrl.replace(/\/$/, '') + '/' + String(src).replace(/^\//, '')
+	return src
+}
 
-	Object.keys(fieldStats)
-		.sort((a, b) => {
-			const wa = fieldStats[a].hasWordChar ? -1000 : 1000
-			const wb = fieldStats[b].hasWordChar ? -1000 : 1000
-			const d = wa - wb + fieldStats[a].count - fieldStats[b].count
-			return d
-		})
-		.filter(
-			(a) =>
-				//	fieldStats[a].count / jsonArray.length < 0.5 &&
-				fieldStats[a].count > 1 
-				&& !fieldStats[a].isObject
-				&& fieldStats[a].longest.length != fieldStats[a].shortest.length 
-				&& fieldStats[a].longest.length < 1000
-		)
-		.forEach((val) => {
-			if (fieldStats[val].count > 1) {
-				if (!fieldStats[val].isUrl) {
-					const c = fieldStats[val].avgCommas
-					const s = fieldStats[val].avgSpaces
-					const len = fieldStats[val].longest.length
-					const isList = c > 0 && s - c < 10 && len < 2000
-
-					ff.push({
-						title: val,
-						field: val,
-						isList: isList,
-						order: !fieldStats[val].hasWordChar ? 'alpha' : 'frequency'
-					})
-
-					if (fieldStats[val].hasWordChar) sf.push(val)
-				}
+// Field/value lines for the detail popup. Clicking a value searches for it.
+export const allKeys = (item, analysis, setQuery) => {
+	return analysis.columns
+		.filter((c) => c.role !== 'hidden' && c.kind !== 'image')
+		.map((c, idx) => {
+			const v = item[c.name]
+			if (v == null || v === '') return null
+			let value
+			if (c.kind === 'link') {
+				value = (
+					<a href={v} target='_blank' rel='noopener noreferrer' onClick={(e) => e.stopPropagation()}>
+						link
+					</a>
+				)
+			} else if (c.kind === 'list') {
+				value = String(v)
+					.split(', ')
+					.map((part, i) => (
+						<span key={i} onClick={() => setQuery(part)}>
+							{i > 0 ? ', ' : ''}
+							{part}
+						</span>
+					))
+			} else if (typeof v === 'number') {
+				value = v.toLocaleString()
+			} else {
+				value = <span onClick={() => setQuery(String(v))}>{String(v)}</span>
 			}
-		})
-
-	// Fields for the card
-	let cardFields = {
-		poster: fieldStats.cardFields['poster'],
-		title: fieldStats.cardFields['title'],
-		plot: fieldStats.cardFields['plot'],
-		imageBaseUrl: fieldStats.cardFields['imageBaseUrl']
-	}
-
-	// console.log('ff', ff)
-	// console.log('sf', sf)
-
-	return { ff: ff, sf: sf, cardFields: cardFields }
-}
-
-
-const allKeys = (item, fieldStats, setQuery) => {
-	const keyValPairs = Object.keys(item).map((s, idx) => {
-		const stats = fieldStats[s]
-		if (!stats)
-			return null
-		
-		if (stats.isUrl) return null
-
-		const name = s.charAt(0).toUpperCase() + s.slice(1)
-
-		// console.log('OneItem, name:', name)
-		const list = item[s]
-		// console.log('list:', list)
-		const parts = typeof list === 'string' ? list.split(',') : []
-
-		const hotDetail = parts.map((val, idx2) => {
-			const comma = idx2 > 0 ? ',' : ''
-			let v = val
-			const parens = val.indexOf('(')
-			if (parens != -1) v = val.substring(0, parens)
-
 			return (
-				<span key={idx * 100 + idx2} onClick={(e) => setQuery(v)}>
-					{comma} {val}
-				</span>
+				<div key={idx}>
+					<b>{label(c.name)}:</b> {value}
+				</div>
 			)
 		})
-
-		return (
-			<div key={idx}>
-				<b>{name}:</b> {hotDetail}
-			</div>
-		)
-	})
-	return keyValPairs
 }
-
-export {scanCSVData, pickFields, allKeys}
