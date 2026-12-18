@@ -60,3 +60,36 @@
 	padding: 40px;
 	font-family: sans-serif;
 }
+
+.openPage {
+	min-height: 100vh;
+	background: #f5f5f7;
+}
+
+.openHeader {
+	padding: 14px 20px;
+	background: #fff;
+	border-bottom: 1px solid #ddd;
+}
+
+.appTitle {
+	font-size: 20px;
+	font-weight: 700;
+	margin-right: 12px;
+}
+
+.appSubtitle {
+	color: #666;
+	font-style: italic;
+}
+
+.datasetName {
+	margin-right: 10px;
+	color: #222;
+}
+
+.openLink {
+	float: right;
+	margin-right: 12px;
+	color: #2244aa;
+}

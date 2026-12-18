@@ -5,10 +5,11 @@ function FetchCSV() {
     const router = useRouter();
 	const url = router.query.url;
 	const imageBaseUrl = router.query.imageBaseUrl || '';
+	const title = router.query.title || '';
 	if (!url) return null;
 		return (
 			<div>
-				<Main url={url} imageBaseUrl={imageBaseUrl}/>
+				<Main key={url} url={url} imageBaseUrl={imageBaseUrl} title={title} />
 			</div>
 		)
 
