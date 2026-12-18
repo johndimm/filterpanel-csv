@@ -74,6 +74,11 @@ const Main = ({ url, imageBaseUrl, title }) => {
 		const q = { url: u }
 		if (name) q.title = name
 		if (imgBase) q.imageBaseUrl = imgBase
+		// Pushing the URL we are already on would not reload, leaving the Open page up.
+		if (u === url) {
+			window.location.assign(`/FetchCSV?${new URLSearchParams(q)}`)
+			return
+		}
 		router.push({ pathname: '/FetchCSV', query: q })
 	}
 
@@ -174,22 +179,13 @@ const Main = ({ url, imageBaseUrl, title }) => {
 						query={query}
 						filterFields={filterFields}
 						searchFields={searchFields}
+						onOpen={() => setView('open')}
 					/>
 				</div>
 				<div className={styles.results}>
 					<div className={styles.resultCount}>
 						{source && source.name ? <b className={styles.datasetName}>{source.name}</b> : null}
 						{filteredData.length.toLocaleString()} of {data.length.toLocaleString()}
-						<a
-							href='#'
-							className={styles.openLink}
-							onClick={(e) => {
-								e.preventDefault()
-								setView('open')
-							}}
-						>
-							Open
-						</a>
 					</div>
 					{items}
 					{selectedItem}
