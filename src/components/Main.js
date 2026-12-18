@@ -11,10 +11,14 @@ import Rows from './Rows'
 
 const ITEMS_PER_PAGE = 30
 
+// A file opened while a URL dataset is showing, on its way to the front page.
+// The address must stop naming that dataset, and its title and image base don't apply to the file.
+let openedFile = null
+
 const Main = ({ url, imageBaseUrl, title }) => {
 	const router = useRouter()
-	const [view, setView] = useState(url ? 'explore' : 'open')
-	const [loading, setLoading] = useState(!!url)
+	const [view, setView] = useState(url || openedFile ? 'explore' : 'open')
+	const [loading, setLoading] = useState(!!(url || openedFile))
 	const [error, setError] = useState(null)
 	const [source, setSource] = useState(url ? { url, name: title || url } : null)
 	const [overrides, setOverrides] = useState({})
@@ -70,6 +74,25 @@ const Main = ({ url, imageBaseUrl, title }) => {
 			.finally(() => setLoading(false))
 	}, [url])
 
+	const showFile = (result, name) => {
+		try {
+			accept(result, { name })
+			setView('explore')
+		} catch (err) {
+			setError(`Could not read ${name}: ${err.message || err}`)
+			setView('open')
+		} finally {
+			setLoading(false)
+		}
+	}
+
+	useEffect(() => {
+		if (url || !openedFile) return
+		const { result, name } = openedFile
+		openedFile = null
+		showFile(result, name)
+	}, [])
+
 	const openUrl = (u, name, imgBase) => {
 		const q = { url: u }
 		if (name) q.title = name
@@ -85,16 +108,21 @@ const Main = ({ url, imageBaseUrl, title }) => {
 	const openFile = async (file) => {
 		setLoading(true)
 		setError(null)
+		let result
 		try {
 			setWasmUrl(new URL('/sql-wasm.wasm', window.location.href).href)
-			const result = await readFile(file)
-			accept(result, { name: file.name })
-			setView('explore')
+			result = await readFile(file)
 		} catch (err) {
 			setError(`Could not read ${file.name}: ${err.message || err}`)
-		} finally {
 			setLoading(false)
+			return
 		}
+		if (url) {
+			openedFile = { result, name: file.name }
+			router.push('/')
+			return
+		}
+		showFile(result, file.name)
 	}
 
 	const applyOverrides = (ov) => {
