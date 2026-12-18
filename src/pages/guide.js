@@ -54,13 +54,13 @@ const Movies = () => {
 	return 		( 	
 	<div>
 		<h3>Movies</h3>
-		<a href='/FetchCSV?url=https%3A%2F%2Fquery.data.world%2Fs%2Flt76nsufm5v76w2au4mmkksoh6wu6a'>
+		<a href='/FetchCSV?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjohndimm%2Ftest-datasets%2Fmain%2Fcsv%2FIMDBdata_MainData_poster_refresh.csv&title=Movies'>
 			<img src='movies_thumbnail.png' />
 		</a>
 
 		<div>
 			<ul>
-			<li>CSV file from <a href='https://data.world/studentoflife/imdb-top-250-lists-and-5000-or-so-data-records'>data.world</a>
+			<li>CSV file on <a href='https://github.com/johndimm/test-datasets/blob/main/csv/IMDBdata_MainData_poster_refresh.csv'>GitHub</a>, copied from data.world before it retired
 			</li>
 			
 			<li>
@@ -93,14 +93,14 @@ const OlympicMedals = () => {
 	return (
 				<div>
 					<h3>Olympic Medals</h3>
-					<a href='/FetchCSV?url=https%3A%2F%2Fquery.data.world%2Fs%2F45jwacgkggx55n2p3yox4qyiug7n6l'>
+					<a href='/FetchCSV?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjohndimm%2Ftest-datasets%2Fmain%2Folympics-kaggle%2Folympics_1896_2014.csv&title=Olympics'>
 						<img src='olympics_thumbnail.png' />
 					</a>
 					<ul>
-						<li>CSV file from <a href='https://data.world/johndimm/olympic-medals-1896-to-2014-in-detail'>data.world</a></li>
+						<li>CSV file on <a href='https://github.com/johndimm/test-datasets/blob/main/olympics-kaggle/olympics_1896_2014.csv'>GitHub</a></li>
 						<li>uses data released by <a href='https://www.theguardian.com/sport/datablog/2012/jun/25/olympic-medal-winner-list-data#data'>The Guardian</a></li>
 						
-						 <li>hosted on <a href='https://www.kaggle.com/the-guardian/olympic-games'>Kaggle</a> and many other sites</li>
+						 <li>hosted on <a href='https://www.kaggle.com/datasets/the-guardian/olympic-games/data'>Kaggle</a> and many other sites</li>
 						 <li>
 						 covers Olympic medals up to 2014
 							 </li>
@@ -186,10 +186,10 @@ const Ecommerce = () => {
 			<p>First, try it out on a local CSV file.  If the results are promising, you may want to edit your spreadsheet to remove boring columns or make other changes to improve the filterpanel display. 
 			</p>
 
-            <h3>Hosting your data on data.world</h3>
+            <h3>Hosting your data on GitHub</h3>
 			<p>
 				If it looks good and you want to share a local CSV file as rendered by Filterpanel, you need to make it available on the
-				internet or intranet using a url. One option for public data is to upload it to <a href='https://data.world/'>data.world</a>.    See the Movies and Olympics examples above for details.
+				internet or intranet using a url. One option for public data is to commit it to a public <a href='https://github.com/'>GitHub</a> repository and use the url of its Raw button.    See the Movies and Olympics examples above for details.
 			</p>
 
             <h3>Hosting your data on Google Sheets</h3>
@@ -298,7 +298,7 @@ function Guide() {
 	return (
 		<div className={styles.top}>
 			<Head><title>Guide · Filterpanel</title></Head>
-			<a href='/FetchCSV?url=https%3A%2F%2Fquery.data.world%2Fs%2Flt76nsufm5v76w2au4mmkksoh6wu6a'>
+			<a href='/FetchCSV?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjohndimm%2Ftest-datasets%2Fmain%2Fcsv%2FIMDBdata_MainData_poster_refresh.csv&title=Movies'>
 				<img src='movies.png' width='100%' />
 			</a>
 			<h1>Filterpanel</h1>
