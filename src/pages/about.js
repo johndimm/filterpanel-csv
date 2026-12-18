@@ -34,6 +34,7 @@ export default function About() {
         </div>
         <div style={{ marginTop: 36, paddingTop: 22, borderTop: '1px solid #202024', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 20, fontSize: 14 }}>
           <a href="/" style={{ background: '#f4f4f5', color: '#18181b', fontWeight: 600, borderRadius: 10, padding: '10px 18px', textDecoration: 'none' }}>Open the app ↗</a>
+          <a href="/guide" style={{ color: '#a1a1aa', textDecoration: 'none' }}>Guide</a>
           <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" style={{ color: '#a1a1aa', textDecoration: 'none' }}>GitHub</a>
           <a href={GARDEN_URL} style={{ marginLeft: 'auto', color: '#71717a', textDecoration: 'none' }}>← All apps</a>
         </div>

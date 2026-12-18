@@ -1,80 +1,147 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
+import { useRouter } from 'next/router'
 import FilterPanel from '../filterpanel'
 import styles from './Main.module.css'
 import Head from 'next/head'
-import { readDataset, parseCSV, analyzeDataset, setWasmUrl } from 'dataset-reader'
+import { readDataset, readFile, analyzeDataset, setWasmUrl, loadOverrides, saveOverrides } from 'dataset-reader'
+import { OpenPage } from 'dataset-reader/reader/open-page.js'
 import { buildFields } from './Analyze'
 import { Cards, OneItem } from './Cards'
 import Rows from './Rows'
 
 const ITEMS_PER_PAGE = 30
 
-const Main = ({ url, csvBuffer, imageBaseUrl }) => {
+const Main = ({ url, imageBaseUrl, title }) => {
+	const router = useRouter()
+	const [view, setView] = useState(url ? 'explore' : 'open')
+	const [loading, setLoading] = useState(!!url)
+	const [error, setError] = useState(null)
+	const [source, setSource] = useState(url ? { url, name: title || url } : null)
+	const [overrides, setOverrides] = useState({})
+	const [analysis, setAnalysis] = useState(null)
+	const raw = useRef(null) // rows as read, before analysis
+
 	const [data, setData] = useState([])
 	const [filteredData, setFilteredData] = useState([])
 	const [oneItem, setOneItem] = useState(null)
 	const [page, setPage] = useState(0)
 	const [query, setQuery] = useState('')
-	const [spinnerDisplay, setSpinnerDisplay] = useState('block')
 	const [filterFields, setFilterFields] = useState([])
 	const [searchFields, setSearchFields] = useState([])
-	const [analysis, setAnalysis] = useState(null)
 	const [cardFields, setCardFields] = useState({})
-	const [error, setError] = useState(null)
 
-	const acceptRows = (rows) => {
-		const a = analyzeDataset(rows, { imageBaseUrl })
+	const keyOf = (src) => (src ? src.url || 'file:' + src.name : '')
+
+	const analyze = (rows, ov) => {
+		const a = analyzeDataset(rows, { imageBaseUrl, overrides: ov })
 		const fields = buildFields(a)
-
 		setAnalysis(a)
 		setCardFields(fields.cardFields)
 		setFilterFields(fields.ff)
 		setSearchFields(fields.sf)
-
 		setData(a.rows)
 		setFilteredData(a.rows)
-
-		setSpinnerDisplay('none')
+		setPage(0)
+		setOneItem(null)
 	}
 
-	const isBottom = (el) => {
-		return el.scrollTop + el.clientHeight + 1 > el.scrollHeight
-	}
-
-	const onScroll = (e) => {
-		const el = e.nativeEvent.srcElement
-		if (isBottom(el)) {
-			nextPage()
-		}
+	const accept = (result, src) => {
+		raw.current = result
+		const ov = loadOverrides(keyOf(src))
+		setOverrides(ov)
+		setSource({ ...src, sql: result.sql, table: result.source })
+		analyze(result.rows, ov)
 	}
 
 	useEffect(() => {
-		if (url) {
-			fetchData(url)
-		}
-		if (csvBuffer && csvBuffer.length > 0) {
-			const { rows } = parseCSV(csvBuffer)
-			acceptRows(rows)
-		}
+		if (!url) return
+		const src = { url, name: title || url }
+		setLoading(true)
+		setError(null)
+		setView('explore')
+		// Use the wasm that matches the installed sql.js (copied to public/ on install).
+		setWasmUrl(new URL('/sql-wasm.wasm', window.location.href).href)
+		readDataset(url)
+			.then((result) => accept(result, src))
+			.catch((err) => {
+				setError(`Could not load ${url}: ${err.message || err}`)
+				setView('open')
+			})
+			.finally(() => setLoading(false))
 	}, [url])
 
-	const nextPage = () => {
-		setPage(page + 1)
+	const openUrl = (u, name, imgBase) => {
+		const q = { url: u }
+		if (name) q.title = name
+		if (imgBase) q.imageBaseUrl = imgBase
+		router.push({ pathname: '/FetchCSV', query: q })
 	}
 
-	const fetchData = async (url) => {
+	const openFile = async (file) => {
+		setLoading(true)
+		setError(null)
 		try {
-			// Use the wasm that matches the installed sql.js (copied to public/ on install).
 			setWasmUrl(new URL('/sql-wasm.wasm', window.location.href).href)
-			const { rows } = await readDataset(url)
-			acceptRows(rows)
+			const result = await readFile(file)
+			accept(result, { name: file.name })
+			setView('explore')
 		} catch (err) {
-			setError(err.message || String(err))
-			setSpinnerDisplay('none')
+			setError(`Could not read ${file.name}: ${err.message || err}`)
+		} finally {
+			setLoading(false)
 		}
 	}
 
-	if (error) return <div className={styles.error}>Could not load {url}: {error}</div>
+	const applyOverrides = (ov) => {
+		saveOverrides(keyOf(source), ov)
+		setOverrides(ov)
+		analyze(raw.current.rows, ov)
+		setView('explore')
+	}
+
+	if (view === 'open' || (!analysis && !loading)) {
+		return (
+			<div className={styles.openPage}>
+				<Head>
+					<title>Open · Filterpanel</title>
+				</Head>
+				<div className={styles.openHeader}>
+					<span className={styles.appTitle}>Filterpanel</span>
+					<span className={styles.appSubtitle}>a filter panel generated from a CSV file</span>
+				</div>
+				<OpenPage
+					app='filterpanel'
+					analysis={analysis}
+					source={source}
+					overrides={overrides}
+					loading={loading}
+					error={error}
+					onOpenUrl={openUrl}
+					onOpenFile={openFile}
+					onApply={applyOverrides}
+					onExplore={() => setView('explore')}
+					links={[
+						{ label: 'Guide', href: '/guide' },
+						{ label: 'Examples', href: '/examples' },
+						{ label: 'About', href: '/about' },
+					]}
+				/>
+			</div>
+		)
+	}
+
+	if (loading || !analysis)
+		return (
+			<div className={styles.popup_background}>
+				<div className={styles.spinner}></div>
+			</div>
+		)
+
+	const isBottom = (el) => el.scrollTop + el.clientHeight + 1 > el.scrollHeight
+
+	const onScroll = (e) => {
+		if (isBottom(e.nativeEvent.srcElement)) setPage(page + 1)
+	}
 
 	const selectedItem = oneItem ? (
 		<OneItem item={oneItem} setOneItem={setOneItem} setQuery={setQuery} analysis={analysis} />
@@ -84,27 +151,15 @@ const Main = ({ url, csvBuffer, imageBaseUrl }) => {
 	const end = start + ITEMS_PER_PAGE
 
 	const items = cardFields.image ? (
-		<Cards
-			filteredData={filteredData}
-			start={start}
-			end={end}
-			setOneItem={setOneItem}
-			cardFields={cardFields}
-		/>
+		<Cards filteredData={filteredData} start={start} end={end} setOneItem={setOneItem} cardFields={cardFields} />
 	) : (
 		<Rows filteredData={filteredData} start={start} end={end} setOneItem={setOneItem} analysis={analysis} />
 	)
 
-	if (data.length === 0)
-		return (
-			<div className={styles.popup_background} style={{ display: spinnerDisplay }}>
-				<div className={styles.spinner}></div>
-			</div>
-		)
-
 	return (
 		<div>
 			<Head>
+				<title>{source && source.name ? `${source.name} · Filterpanel` : 'Filterpanel'}</title>
 				<meta
 					name='viewport'
 					content='width=device-width, initial-scale=.5, maximum-scale=10.0, minimum-scale=.25, user-scalable=yes'
@@ -123,7 +178,18 @@ const Main = ({ url, csvBuffer, imageBaseUrl }) => {
 				</div>
 				<div className={styles.results}>
 					<div className={styles.resultCount}>
+						{source && source.name ? <b className={styles.datasetName}>{source.name}</b> : null}
 						{filteredData.length.toLocaleString()} of {data.length.toLocaleString()}
+						<a
+							href='#'
+							className={styles.openLink}
+							onClick={(e) => {
+								e.preventDefault()
+								setView('open')
+							}}
+						>
+							Open
+						</a>
 					</div>
 					{items}
 					{selectedItem}
