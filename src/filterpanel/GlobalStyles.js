@@ -50,6 +50,7 @@ const GlobalStyles = () => {
 .fp_home_button {
 	float: left;
 	cursor: pointer;
+	color: #2244aa;
 }
 
 .fp_more_link {

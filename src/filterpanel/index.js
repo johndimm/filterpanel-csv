@@ -4,13 +4,14 @@
 //   - conditional "etc" facets for list fields (etcOf: '<list field>'):
 //     shown once the list field has a selection, they narrow with AND
 //   - facets with a single value are hidden
+//   - the Open link calls onOpen, so the host can keep the loaded dataset
 import React, { useState, useEffect, createRef } from 'react'
 import FeatureFilter from './FeatureFilter'
 import RangeFilter from './RangeFilter'
 import SearchFilter from './SearchFilter'
 import GlobalStyles from './GlobalStyles'
 
-const FilterPanel = ({ originalArray, callback, query, filterFields, searchFields, debug, homeUrl }) => {
+const FilterPanel = ({ originalArray, callback, query, filterFields, searchFields, debug, onOpen }) => {
 	const [refs, setRefs] = useState([])
 	const [outputMasks, setoutputMasks] = useState([])
 	const [inputMasks, setinputMasks] = useState([])
@@ -136,9 +137,17 @@ const FilterPanel = ({ originalArray, callback, query, filterFields, searchField
 		<div className='fp_filter_panel'>
 			<GlobalStyles />
 			<div className='fp_buttons'>
-				<div className='fp_home_button' title='Open another dataset' onClick={() => (window.location.href = homeUrl || '/')}>
+				<a
+					href='#'
+					className='fp_home_button'
+					title='Open a dataset, edit the schema, or go back to the catalog'
+					onClick={(e) => {
+						e.preventDefault()
+						onOpen()
+					}}
+				>
 					Open
-				</div>
+				</a>
 				<div className='fp_clear_button' onClick={clearInterface}>
 					clear
 				</div>
