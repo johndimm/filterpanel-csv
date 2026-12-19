@@ -1,6 +1,7 @@
 // Turns the shared column analysis (dataset-reader's analyzeDataset) into
 // FilterPanel configuration: checkbox facets for dimensions, range sliders
-// for measures, search fields, and card fields.
+// for numbers (measures, and numeric dimensions that repeat in a fact view),
+// search fields, and card fields.
 
 export const label = (name) => name.replace(/_/g, ' ')
 
@@ -10,6 +11,7 @@ export const buildFields = (analysis) => {
 
 	for (const name of analysis.dimensions) {
 		const c = cols[name]
+		if (c.kind === 'number') continue // a slider, below
 		let order = 'frequency'
 		if (c.kind === 'year' || c.derived === 'month') order = 'alpha' // most recent first
 		else if (c.ordinal) order = 'numeric'
@@ -19,10 +21,10 @@ export const buildFields = (analysis) => {
 		}
 	}
 
-	for (const name of analysis.measures) {
-		const c = cols[name]
-		if (c.role !== 'measure') continue // ordinal dimensions that double as measures stay checkboxes
-		ff.push({ title: label(name), field: name, type: 'range', unit: c.unit })
+	for (const c of analysis.columns) {
+		// ordinal dimensions that double as measures stay checkboxes
+		const slider = c.role === 'measure' || (c.role === 'dimension' && c.kind === 'number')
+		if (slider) ff.push({ title: label(c.name), field: c.name, type: 'range', unit: c.unit })
 	}
 
 	const sf = analysis.columns

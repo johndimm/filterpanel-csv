@@ -38,7 +38,7 @@ const Main = ({ url, imageBaseUrl, title }) => {
 	const keyOf = (src) => (src ? src.url || 'file:' + src.name : '')
 
 	const analyze = (rows, ov) => {
-		const a = analyzeDataset(rows, { imageBaseUrl, overrides: ov })
+		const a = analyzeDataset(rows, { imageBaseUrl, overrides: ov, repeated: raw.current.repeated })
 		const fields = buildFields(a)
 		setAnalysis(a)
 		setCardFields(fields.cardFields)
