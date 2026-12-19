@@ -18,8 +18,14 @@
 }
 
 
+.card_grid {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+}
+
 .item_card {
-	float: left;
+	flex: none;
 	position: relative;
 	margin: 2px;
 	padding: 2px;
@@ -39,7 +45,44 @@
 	overflow: hidden;
 }
 
+/* With no image and no description, the title is the whole card. */
+.item_card.bare {
+	width: calc(var(--factor) * 204px);
+	height: auto;
+	min-height: 28px;
+}
 
+.bare .item_plot {
+	display: none;
+}
+
+.bare .card_title {
+	position: static;
+}
+
+/* Hold the space while the image loads. */
+.item_card.unsized {
+	width: calc(var(--factor) * 204px);
+}
+
+/* Once the image has loaded, the card takes its height from the image. */
+.item_card.fitted {
+	height: auto;
+}
+
+.fitted img {
+	display: block;
+	max-height: calc(var(--factor) * 296px);
+}
+
+/* Square and landscape images are too short to lay a title over. */
+.item_card.wide {
+	width: calc(var(--factor) * 204px);
+}
+
+.wide .card_title {
+	position: static;
+}
 
 .one_item {
 	position: relative;

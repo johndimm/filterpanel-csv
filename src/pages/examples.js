@@ -16,8 +16,8 @@ const examples = [
 		filters: 'category, alcoholic, glass, iba, ingredients',
 		hasImages: true,
 		url: '/FetchCSV?url=https%3A%2F%2Ffilterpanel-csv.vercel.app%2Fcocktails.csv',
-		source: 'TheCocktailDB',
-		sourceUrl: 'https://www.thecocktaildb.com/',
+		source: 'TidyTuesday / TheCocktailDB',
+		sourceUrl: 'https://github.com/rfordatascience/tidytuesday/tree/main/data/2020/2020-05-26',
 	},
 	{
 		title: 'Horror Movies',
@@ -52,8 +52,8 @@ const examples = [
 		filters: 'platform, genre, publisher, year',
 		hasImages: false,
 		url: '/FetchCSV?url=https%3A%2F%2Fraw.githubusercontent.com%2FAranaur%2Faranaur.rbind.io%2Fmain%2Fdatasets%2Fvideo_games_sales%2Fvgsales.csv',
-		source: 'Kaggle / GitHub',
-		sourceUrl: 'https://github.com/Aranaur/aranaur.rbind.io/tree/main/datasets/video_games_sales',
+		source: 'Kaggle',
+		sourceUrl: 'https://www.kaggle.com/datasets/gregorut/videogamesales',
 	},
 	{
 		title: 'DC Comics Characters',

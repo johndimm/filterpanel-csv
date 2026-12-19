@@ -33,6 +33,7 @@ const Main = ({ url, imageBaseUrl, title }) => {
 	const [filterFields, setFilterFields] = useState([])
 	const [searchFields, setSearchFields] = useState([])
 	const [cardFields, setCardFields] = useState({})
+	const [analysisId, setAnalysisId] = useState(0) // a new analysis starts with clean filters
 
 	const keyOf = (src) => (src ? src.url || 'file:' + src.name : '')
 
@@ -47,6 +48,7 @@ const Main = ({ url, imageBaseUrl, title }) => {
 		setFilteredData(a.rows)
 		setPage(0)
 		setOneItem(null)
+		setAnalysisId((n) => n + 1)
 	}
 
 	const accept = (result, src) => {
@@ -132,49 +134,50 @@ const Main = ({ url, imageBaseUrl, title }) => {
 		setView('explore')
 	}
 
-	if (view === 'open' || (!analysis && !loading)) {
-		return (
-			<div className={styles.openPage}>
-				<Head>
-					<title>Open · Filterpanel</title>
-				</Head>
-				<div className={styles.openHeader}>
-					<span className={styles.appTitle}>Filterpanel</span>
-					<span className={styles.appSubtitle}>a filter panel generated from a CSV file</span>
-				</div>
-				<OpenPage
-					app='filterpanel'
-					analysis={analysis}
-					source={source}
-					overrides={overrides}
-					loading={loading}
-					error={error}
-					onOpenUrl={openUrl}
-					onOpenFile={openFile}
-					onApply={applyOverrides}
-					onExplore={() => setView('explore')}
-					links={[
-						{ label: 'Guide', href: '/guide' },
-						{ label: 'Examples', href: '/examples' },
-						{ label: 'About', href: '/about' },
-					]}
-				/>
+	const showOpen = view === 'open' || (!analysis && !loading)
+	const openPage = showOpen ? (
+		<div className={styles.openPage}>
+			<Head>
+				<title>Open · Filterpanel</title>
+			</Head>
+			<div className={styles.openHeader}>
+				<span className={styles.appTitle}>Filterpanel</span>
+				<span className={styles.appSubtitle}>a filter panel generated from a CSV file</span>
 			</div>
-		)
-	}
+			<OpenPage
+				app='filterpanel'
+				analysis={analysis}
+				source={source}
+				overrides={overrides}
+				loading={loading}
+				error={error}
+				onOpenUrl={openUrl}
+				onOpenFile={openFile}
+				onApply={applyOverrides}
+				onExplore={() => setView('explore')}
+				links={[
+					{ label: 'Guide', href: '/guide' },
+					{ label: 'Examples', href: '/examples' },
+					{ label: 'About', href: '/about' },
+				]}
+			/>
+		</div>
+	) : null
 
-	if (loading || !analysis)
+	if (!showOpen && (loading || !analysis))
 		return (
 			<div className={styles.popup_background}>
 				<div className={styles.spinner}></div>
 			</div>
 		)
 
-	const isBottom = (el) => el.scrollTop + el.clientHeight + 1 > el.scrollHeight
+	const isBottom = (el) => el.clientHeight > 0 && el.scrollTop + el.clientHeight + 1 > el.scrollHeight
 
 	const onScroll = (e) => {
 		if (isBottom(e.nativeEvent.srcElement)) setPage(page + 1)
 	}
+
+	if (!analysis) return <div>{openPage}</div>
 
 	const selectedItem = oneItem ? (
 		<OneItem item={oneItem} setOneItem={setOneItem} setQuery={setQuery} analysis={analysis} />
@@ -184,39 +187,45 @@ const Main = ({ url, imageBaseUrl, title }) => {
 	const end = start + ITEMS_PER_PAGE
 
 	const items = cardFields.image ? (
-		<Cards filteredData={filteredData} start={start} end={end} setOneItem={setOneItem} cardFields={cardFields} />
+		<Cards filteredData={filteredData} start={start} end={end} setOneItem={setOneItem} cardFields={cardFields} onShort={() => setPage(page + 1)} />
 	) : (
 		<Rows filteredData={filteredData} start={start} end={end} setOneItem={setOneItem} analysis={analysis} />
 	)
 
+	// The explore view stays mounted under the Open page, so Open, then Explore keeps the filters.
 	return (
 		<div>
-			<Head>
-				<title>{source && source.name ? `${source.name} · Filterpanel` : 'Filterpanel'}</title>
-				<meta
-					name='viewport'
-					content='width=device-width, initial-scale=.5, maximum-scale=10.0, minimum-scale=.25, user-scalable=yes'
-				/>
-			</Head>
-
-			<div className={styles.app} onScroll={onScroll}>
-				<div className={styles.filterPanelContainer}>
-					<FilterPanel
-						originalArray={data}
-						callback={setFilteredData}
-						query={query}
-						filterFields={filterFields}
-						searchFields={searchFields}
-						onOpen={() => setView('open')}
+			{openPage}
+			{!showOpen && (
+				<Head>
+					<title>{source && source.name ? `${source.name} · Filterpanel` : 'Filterpanel'}</title>
+					<meta
+						name='viewport'
+						content='width=device-width, initial-scale=.5, maximum-scale=10.0, minimum-scale=.25, user-scalable=yes'
 					/>
-				</div>
-				<div className={styles.results}>
-					<div className={styles.resultCount}>
-						{source && source.name ? <b className={styles.datasetName}>{source.name}</b> : null}
-						{filteredData.length.toLocaleString()} of {data.length.toLocaleString()}
+				</Head>
+			)}
+
+			<div key={analysisId} hidden={showOpen}>
+				<div className={styles.app} onScroll={onScroll}>
+					<div className={styles.filterPanelContainer}>
+						<FilterPanel
+							originalArray={data}
+							callback={setFilteredData}
+							query={query}
+							filterFields={filterFields}
+							searchFields={searchFields}
+							onOpen={() => setView('open')}
+						/>
 					</div>
-					{items}
-					{selectedItem}
+					<div className={styles.results}>
+						<div className={styles.resultCount}>
+							{source && source.name ? <b className={styles.datasetName}>{source.name}</b> : null}
+							{filteredData.length.toLocaleString()} of {data.length.toLocaleString()}
+						</div>
+						{items}
+						{selectedItem}
+					</div>
 				</div>
 			</div>
 		</div>
